@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ApplicationStatus {
+  Applied
+  Shortlisted
+  Rejected
+  Selected
+}
+
+model College {
+  College_ID   Int    @id @default(autoincrement())
+  College_Name String
+  Location     String
+  departments  Department[]
+}
+
+model Department {
+  Department_ID   Int     @id @default(autoincrement())
+  Department_Name String
+  College_ID      Int
+  college         College @relation(fields: [College_ID], references: [College_ID])
+  students        Student[]
+}
+
+model Student {
+  Student_ID         Int           @id @default(autoincrement())
+  Roll_Number        String        @unique
+  Name               String
+  Email              String        @unique
+  Department_ID      Int
+  CGPA               Decimal
+  Backlogs_Count     Int           @default(0)
+  Year_of_Passing    Int
+  Resume_URL         String?
+  Is_Eligible        Boolean       @default(true)
+  Is_Placed          Boolean       @default(false)
+  Placed_Company_ID  Int?
+  Is_Blacklisted     Boolean       @default(false)
+  Skills             String[]      @default([])
+
+  department         Department    @relation(fields: [Department_ID], references: [Department_ID])
+  placedCompany      Company?      @relation("PlacedStudents", fields: [Placed_Company_ID], references: [Company_ID])
+  applications       Application[]
+  skills             StudentSkill[]
+}
+
+model Company {
+  Company_ID       Int       @id @default(autoincrement())
+  Company_Name     String
+  Industry         String
+  Location         String
+  Is_Blacklisted   Boolean   @default(false)
+
+  opportunities    Opportunity[]
+  placedStudents   Student[] @relation("PlacedStudents")
+}
+
+model Application {
+  Application_ID    Int               @id @default(autoincrement())
+  Student_ID        Int
+  Opportunity_ID    Int
+  Application_Date  DateTime          @default(now())
+  Status            ApplicationStatus @default(Applied)
+
+  student           Student           @relation(fields: [Student_ID], references: [Student_ID])
+  opportunity       Opportunity       @relation(fields: [Opportunity_ID], references: [Opportunity_ID])
+
+  @@unique([Student_ID, Opportunity_ID])
+}
+
+model Opportunity {
+  Opportunity_ID    Int         @id @default(autoincrement())
+  Company_ID        Int
+  Title             String
+  Type              String      // "Internship" or "Full-Time"
+  No_of_Positions   Int
+  Salary            Decimal
+  Minimum_CGPA      Decimal
+  Deadline          DateTime
+  Mode              String      // "On_Campus" | "Virtual" | "Hybrid"
+  Required_Skills   String[]    @default([])
+  Max_Backlogs      Int         @default(0)
+
+  company           Company     @relation(fields: [Company_ID], references: [Company_ID])
+  applications      Application[]
+  requiredSkills    OpportunitySkill[]
+}
+
+model Skill {
+  Skill_ID         Int                @id @default(autoincrement())
+  Skill_Name       String             @unique
+  studentSkills    StudentSkill[]
+  opportunitySkills OpportunitySkill[]
+}
+
+model StudentSkill {
+  ID            Int     @id @default(autoincrement())
+  Student_ID    Int
+  Skill_ID      Int
+  Proficiency   String  // "Beginner", "Intermediate", "Advanced"
+
+  student       Student @relation(fields: [Student_ID], references: [Student_ID], onDelete: Cascade)
+  skill         Skill   @relation(fields: [Skill_ID], references: [Skill_ID], onDelete: Cascade)
+
+  @@unique([Student_ID, Skill_ID])
+}
+
+model OpportunitySkill {
+  ID              Int         @id @default(autoincrement())
+  Opportunity_ID  Int
+  Skill_ID        Int
+  Weightage       Int         // 0 to 100
+
+  opportunity     Opportunity @relation(fields: [Opportunity_ID], references: [Opportunity_ID], onDelete: Cascade)
+  skill           Skill       @relation(fields: [Skill_ID], references: [Skill_ID], onDelete: Cascade)
+
+  @@unique([Opportunity_ID, Skill_ID])
+}

@@ -1,0 +1,78 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+conda/
+miniconda*/
+anaconda*/
+__pycache__/
+*.py[cod]
+
+# Build outputs / caches
+dist/
+build/
+out/
+.next/
+coverage/
+.cache/
+*.log
+*.sqlite
+*.db
+
+# Prisma generated client
+backend/node_modules/.prisma/
+backend/node_modules/@prisma/
+
+# Large binary / model / dataset files
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+*.iso
+*.dmg
+*.pkl
+*.h5
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.safetensors
+*.npy
+*.npz
+*.parquet
+*.csv
+*.xlsx
+*.xls
+datasets/
+data/
+models/
+weights/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
