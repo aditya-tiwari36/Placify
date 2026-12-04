@@ -33,6 +33,8 @@ coverage/
 *.log
 *.sqlite
 *.db
+simple-placement-system/backend/seed_log.txt
+simple-placement-system/backend/test_ops.json
 
 # Prisma generated client
 backend/node_modules/.prisma/

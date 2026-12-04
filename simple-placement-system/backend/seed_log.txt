@@ -1,7 +1,0 @@
-
-> placify-backend@1.0.0 seed
-> node seed.js
-
-Clearing existing data...
-Seeding new Indian placement database...
-Seeding finished successfully with Indian Context Data.

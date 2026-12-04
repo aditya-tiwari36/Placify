@@ -1,4 +1,7 @@
-const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = window.PLACIFY_API_BASE_URL
+    || (window.location.protocol === 'file:'
+        ? 'http://localhost:5000/api'
+        : `${window.location.origin}/api`);
 
 // --- Auth Utilities ---
 const setUser = (user) => localStorage.setItem('user', JSON.stringify(user));

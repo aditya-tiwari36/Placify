@@ -1,3 +1,8 @@
 node_modules
 npm-debug.log
+.env
+.env.*
+!.env.example
+seed_log.txt
+test_ops.json
 .DS_Store
