@@ -1,30 +1,28 @@
 # Placify
 
-Placify is a full-stack **internship and placement analytics platform** for colleges. It gives students a single place to discover opportunities, apply, and track progress while giving placement administrators the dashboards, eligibility controls, and reports they need to run campus recruiting.
+Full-stack campus placement management system built with Node.js, Express, Prisma, PostgreSQL, and Docker.
 
-The project is intentionally lightweight: a Node.js/Express API, a PostgreSQL database accessed through Prisma, and a responsive HTML/CSS/JavaScript frontend served by the backend.
+Placify is a lightweight campus placement web app that serves a static HTML/CSS/JavaScript frontend and a JSON API from the same Express server. It uses Prisma to model colleges, departments, students, companies, opportunities, skills, and applications in PostgreSQL, and includes Docker Compose for local containerized setup.
 
-## Features
+## Architecture and Tech Stack
 
-- **Student portal** - browse internships and full-time roles, view eligibility, apply to opportunities, and track application status.
-- **Admin dashboard** - live analytics with Chart.js, opportunity CRUD, application status management, student eligibility and blacklist controls, and CSV/Excel-friendly exports.
-- **Skill matching** - maintain campus skills, assign student proficiencies, and define weighted skill requirements for opportunities.
-- **Placement insights** - placement rates, department breakdowns, company participation, and salary statistics.
-- **Indian market ready** - INR (₹) formatting and realistic seed data.
-- **Single-container friendly** - the Express server serves the frontend and API from the same origin, with Docker Compose for PostgreSQL and the app.
-
-## Tech Stack
-
-| Layer | Technology |
+| Layer | Implementation in this repo |
 | --- | --- |
-| Frontend | HTML5, CSS3, vanilla JavaScript, Tailwind CSS (CDN), Chart.js (CDN) |
-| Backend | Node.js, Express.js |
-| Database | PostgreSQL 15 |
-| ORM | Prisma |
-| Auth | Signed HMAC bearer tokens with role-based access control |
-| Containerization | Docker, Docker Compose |
+| Frontend | Static HTML pages (`index.html`, `login.html`, `student-dashboard.html`, `admin-dashboard.html`, `opportunities.html`) styled with `style.css`, Tailwind CSS (CDN), and Chart.js (CDN); browser logic in `frontend/script.js` |
+| Backend API | Node.js + Express app in `backend/server.js` with route modules mounted under `/api/auth`, `/api/students`, `/api/opportunities`, `/api/applications`, `/api/analytics`, `/api/companies`, `/api/skills`, `/api/departments` |
+| Data access | Prisma Client with PostgreSQL schema in `backend/prisma/schema.prisma` |
+| Database | PostgreSQL 15 (local install or `postgres:15-alpine` via Docker Compose) |
+| Auth | Demo email + role login (`Admin` / `Student`), HMAC-signed bearer tokens (`backend/src/utils/authToken.js`), and role/ownership guards (`backend/src/middleware/authMiddleware.js`) |
+| Runtime packaging | Dockerfile for the backend image and `docker-compose.yml` for `db` + `backend` services |
 
-## Repository Structure
+### Request flow
+
+1. The browser loads static pages from Express (`backend/server.js` serves `frontend/`).
+2. `frontend/script.js` calls same-origin `/api/...` endpoints (or `http://localhost:5000/api` when opened as a local file) and attaches a bearer token when present.
+3. Express middleware attaches the authenticated user, routes dispatch to controllers, and controllers use Prisma/services for data access and business rules.
+4. Prisma reads/writes PostgreSQL models such as `Student`, `Company`, `Opportunity`, `Application`, `Skill`, and the join tables for student/opportunity skills.
+
+## Project Structure
 
 ```text
 placify/
@@ -32,86 +30,84 @@ placify/
 ├── LICENSE
 ├── .gitignore
 ├── docs/
-│   └── screenshots/              # UI screenshots (add your own after first run)
+│   └── screenshots/                      # Add UI screenshots here
+│       └── .gitkeep
 └── simple-placement-system/
-    ├── docker-compose.yml        # PostgreSQL + backend services
-    ├── .env.example              # Compose-level environment template
+    ├── .env.example                      # Compose env template (DB_PASSWORD, JWT_SECRET)
+    ├── docker-compose.yml                # PostgreSQL + backend services
     ├── backend/
-    │   ├── .env.example          # Local backend environment template
+    │   ├── .env.example                  # Backend env template (DATABASE_URL, PORT, JWT_SECRET, DB_PASSWORD)
+    │   ├── .dockerignore
     │   ├── Dockerfile
     │   ├── package.json
+    │   ├── package-lock.json
+    │   ├── server.js                     # Express app, static frontend hosting, API mounting
+    │   ├── seed.js                       # Demo data seeder (clears and repopulates tables)
     │   ├── prisma/
-    │   │   └── schema.prisma
-    │   ├── seed.js
-    │   ├── server.js
+    │   │   └── schema.prisma             # PostgreSQL data model
     │   └── src/
-    │       ├── controllers/
+    │       ├── controllers/              # Request handlers (auth, students, opportunities, etc.)
     │       ├── middleware/
-    │       ├── routes/
+    │       │   ├── authMiddleware.js     # Attaches user, enforces auth/role/self-access
+    │       │   └── errorHandler.js       # Central JSON error handler
+    │       ├── routes/                   # Express route definitions per API area
     │       ├── services/
+    │       │   ├── matchingService.js    # Calculates student-opportunity match score
+    │       │   └── placementService.js   # Syncs student placement state from selections
     │       └── utils/
+    │           ├── authToken.js          # Creates/verifies signed auth tokens (uses JWT_SECRET)
+    │           └── serializers.js        # Normalizes Prisma decimal/skill fields for API responses
     └── frontend/
-        ├── index.html
-        ├── login.html
-        ├── student-dashboard.html
-        ├── admin-dashboard.html
-        ├── opportunities.html
-        ├── script.js
-        └── style.css
+        ├── index.html                    # Landing page
+        ├── login.html                    # Demo login page
+        ├── student-dashboard.html        # Student view
+        ├── admin-dashboard.html          # Admin analytics and management view
+        ├── opportunities.html           # Opportunity listing view
+        ├── script.js                     # API calls, auth storage, UI rendering/actions
+        └── style.css                     # Shared styles
 ```
 
-## Screenshots
+## Key Modules
 
-Add screenshots to `docs/screenshots/` after running the app locally. Suggested captures:
-
-| Screen | Path |
-| --- | --- |
-| Landing page | `docs/screenshots/landing.png` |
-| Login | `docs/screenshots/login.png` |
-| Student dashboard | `docs/screenshots/student-dashboard.png` |
-| Opportunities | `docs/screenshots/opportunities.png` |
-| Admin analytics | `docs/screenshots/admin-dashboard.png` |
-
-```markdown
-![Placify landing page](docs/screenshots/landing.png)
-![Student dashboard](docs/screenshots/student-dashboard.png)
-![Admin analytics dashboard](docs/screenshots/admin-dashboard.png)
-```
-
-## Prerequisites
-
-- Node.js 20+ and npm
-- PostgreSQL 15+ (or Docker)
-- Docker and Docker Compose (optional, for the containerized workflow)
+- `backend/server.js`: boots Express, loads env vars, serves `frontend/` as static files, mounts API routes, and applies centralized error handling.
+- `backend/src/routes/*` + `backend/src/controllers/*`: define the REST-style API surface for auth, students, opportunities, applications, analytics, companies, skills, and departments.
+- `backend/src/middleware/authMiddleware.js`: reads `Authorization: Bearer <token>`, exposes `requireAuth`/`requireAdmin`/`requireAdminOrSelf`, and protects role-sensitive routes.
+- `backend/src/utils/authToken.js`: signs and verifies compact HMAC-SHA256 tokens using `JWT_SECRET` (the server fails fast if `JWT_SECRET` is missing).
+- `backend/src/services/matchingService.js`: computes a 0-100 match score from required-skill overlap, CGPA fit, and basic eligibility checks.
+- `backend/src/services/placementService.js`: updates a student's placed state/company based on selected applications.
+- `backend/src/utils/serializers.js`: converts Prisma decimals and nested skill relations into API-friendly fields.
+- `backend/prisma/schema.prisma`: source of truth for the database schema (college/department/student/company/opportunity/application/skill models).
+- `backend/seed.js`: resets existing data and inserts demo Indian placement data for local development.
+- `frontend/script.js`: stores the demo session token/user in `localStorage`, wraps `fetch` to attach auth headers, and implements dashboard/opportunity UI behavior.
 
 ## Environment Setup
 
-Secrets and local connection strings are **not committed**. The repository ignores `.env` and `.env.*` files while keeping `.env.example` templates available.
+Local secrets are **not committed**. `.gitignore` ignores `.env` and `.env.*` files, while `.env.example` templates are tracked.
 
-You must set `JWT_SECRET` and `DB_PASSWORD` yourself in your local `.env` files.
+You must set `JWT_SECRET` and `DB_PASSWORD` locally before running the app.
 
-### Compose environment (recommended for Docker)
+### 1. Docker Compose environment
 
 ```bash
 cd simple-placement-system
 cp .env.example .env
 ```
 
-Edit `.env`:
+Edit `simple-placement-system/.env`:
 
 ```dotenv
 DB_PASSWORD=choose-a-strong-database-password
 JWT_SECRET=choose-a-long-random-secret
 ```
 
-### Backend environment (local Node.js)
+### 2. Backend environment (for local Node.js runs)
 
 ```bash
 cd simple-placement-system/backend
 cp .env.example .env
 ```
 
-Edit `.env` so the password in `DATABASE_URL` matches `DB_PASSWORD`:
+Edit `simple-placement-system/backend/.env`:
 
 ```dotenv
 DATABASE_URL="postgresql://postgres:your-db-password@localhost:5432/placify?schema=public"
@@ -120,50 +116,66 @@ JWT_SECRET=choose-a-long-random-secret
 DB_PASSWORD=your-db-password
 ```
 
-> Generate a secret with `openssl rand -hex 32` or `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+Use the same password in `DB_PASSWORD` and in `DATABASE_URL`. You can generate a secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
 ## Run Locally
 
+### Prerequisites
+
+- Node.js 20+ and npm
+- PostgreSQL 15+ (or Docker for the database container)
+- Docker / Docker Compose (optional)
+
 ### 1. Start PostgreSQL
 
-Use Docker for just the database:
+Option A: start only the database with Docker Compose:
 
 ```bash
 cd simple-placement-system
+# create .env first if you have not already
 docker compose up -d db
 ```
 
-Or point `DATABASE_URL` in `backend/.env` at an existing PostgreSQL instance.
+Option B: use an existing local PostgreSQL instance and make sure `backend/.env` points to it.
 
-### 2. Install dependencies and prepare the database
+### 2. Install backend dependencies
 
 ```bash
 cd simple-placement-system/backend
 npm install
+```
+
+### 3. Set up Prisma and the database
+
+```bash
 npx prisma generate
 npx prisma db push
 npm run seed
 ```
 
-`prisma db push` creates the schema from `prisma/schema.prisma`. `npm run seed` clears existing data and loads realistic demo colleges, departments, students, companies, opportunities, skills, and applications.
+- `npx prisma generate` generates the Prisma client.
+- `npx prisma db push` applies the schema from `prisma/schema.prisma` to the configured PostgreSQL database (this repo uses schema push; no migration history is committed).
+- `npm run seed` clears existing data and loads demo data.
 
-### 3. Start the backend and frontend
+### 4. Start the app
 
 ```bash
 npm run dev
 ```
 
-Open <http://localhost:5000>. Express serves the API under `/api` and the frontend from `frontend/`.
-
-For a production-style start:
+Or for a non-watch start:
 
 ```bash
 npm start
 ```
 
-### Seed login credentials
+Open <http://localhost:5000>. The Express server serves the frontend and the API from the same origin.
 
-Authentication is role-based and uses seeded emails (no password is required for the demo).
+### Demo login credentials (from `backend/seed.js`)
 
 | Role | Email |
 | --- | --- |
@@ -172,61 +184,71 @@ Authentication is role-based and uses seeded emails (no password is required for
 | Student | `ananya.reddy@mit.edu.in` |
 | Student | `sneha.iyer@mit.edu.in` |
 
-Additional student emails are defined in `simple-placement-system/backend/seed.js`.
+Login is demo-only (email + role selection, no password).
 
 ## Run with Docker Compose
 
-```bash
-cd simple-placement-system
-cp .env.example .env
-```
+1. Create the compose env file and set secrets:
 
-Set `DB_PASSWORD` and `JWT_SECRET` in `.env`, then:
+   ```bash
+   cd simple-placement-system
+   cp .env.example .env
+   # edit .env to set DB_PASSWORD and JWT_SECRET
+   ```
 
-```bash
-docker compose up --build -d
-```
+2. Build and start the services:
 
-The backend container applies the Prisma schema on startup. Load the demo data once:
+   ```bash
+   docker compose up --build -d
+   ```
 
-```bash
-docker compose exec backend npm run seed
-```
+3. Seed demo data (first run):
 
-Open <http://localhost:5001>.
+   ```bash
+   docker compose exec backend npm run seed
+   ```
+
+4. Open the app:
+
+   - App (frontend + API): <http://localhost:5001>
+   - PostgreSQL: `localhost:5432` (mapped by Compose)
 
 Useful commands:
 
 ```bash
-docker compose logs -f backend   # follow application logs
+docker compose logs -f backend   # follow backend logs
 docker compose down              # stop containers
-docker compose down -v           # stop containers and delete the database volume
+docker compose down -v           # stop containers and remove the database volume
 ```
 
-## API Overview
+Notes:
+- `docker-compose.yml` passes `JWT_SECRET` and `DATABASE_URL` to the backend container and runs `npx prisma db push && npm start` on startup.
+- The checked-in `.env.example` files use `changeme` placeholders; replace them with real local values.
 
-All API routes are prefixed with `/api`.
+## Screenshots
 
-| Route group | Purpose |
+Add screenshots to `docs/screenshots/` to showcase the UI.
+
+| View | Suggested file |
 | --- | --- |
-| `/api/auth` | Login and token issuance |
-| `/api/students` | Student profiles, eligibility, skills, blacklist and placement state |
-| `/api/opportunities` | Internship/full-time listings and required skills |
-| `/api/applications` | Apply, list applications, update status |
-| `/api/analytics` | Admin dashboard metrics |
-| `/api/companies` | Company listing and blacklist controls |
-| `/api/skills` | Campus skill catalogue |
-| `/api/departments` | Department listing |
+| Landing page | `docs/screenshots/landing.png` |
+| Login | `docs/screenshots/login.png` |
+| Student dashboard | `docs/screenshots/student-dashboard.png` |
+| Opportunities | `docs/screenshots/opportunities.png` |
+| Admin dashboard | `docs/screenshots/admin-dashboard.png` |
 
-Admin-only routes require a bearer token from a login with the `Admin` role. Student routes are scoped to the authenticated student unless the caller is an admin.
+```md
+![Landing page](docs/screenshots/landing.png)
+![Student dashboard](docs/screenshots/student-dashboard.png)
+![Admin dashboard](docs/screenshots/admin-dashboard.png)
+```
 
-## Notes for Contributors
+## Notes
 
-- Keep `.env` files local; commit only `.env.example`.
-- Do not commit `node_modules`, database dumps, logs, or generated build output.
-- If you add Prisma models, run `npx prisma db push` or create a migration and update this README.
-- The frontend is served by Express in normal use, so API requests are same-origin in both local and Docker workflows.
+- The repository does not include automated tests or lint scripts; the `backend/package.json` scripts are `dev`, `start`, and `seed`.
+- API route groups present in code: `auth`, `students`, `opportunities`, `applications`, `analytics`, `companies`, `skills`, `departments`.
+- Keep real `.env` files local; only commit `.env.example` templates.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
